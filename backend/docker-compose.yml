@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  # 1. O Banco de Dados (PostgreSQL)
+  postgres:
+    image: postgres:15-alpine
+    container_name: estacionamento_db
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: adminpassword
+      POSTGRES_DB: estacionamento
+    ports:
+      - "5432:5432"
+
+  # 2. O Servidor MQTT (Mosquitto)
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    container_name: estacionamento_mqtt
+    restart: always
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  # 3. O Visualizador do Banco (Adminer)
+  adminer:
+    image: adminer
+    container_name: estacionamento_adminer
+    restart: always
+    ports:
+      - "8080:8080" # Vai rodar na porta 8080

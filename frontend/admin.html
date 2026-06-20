@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Lexend+Deca:wght@100..900&family=Syne:wght@400..800&display=swap" rel="stylesheet">
+    <title>Admin - Estacionamento UCL</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Bebas Neue', 'Inter', 'Lexend Deca', 'Syne';
+        }
+
+        body {
+            background: radial-gradient(circle, #011638, #001233, #002855, #62b6cb, #a2d6f9, #62b6cb, #002855, #001233);
+            min-height: 100vh;
+            padding: 1.25rem;
+        }
+
+        .container {
+            max-width: 75rem;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            color: white;
+            opacity: 90%;
+            padding: 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 500;
+        }
+
+        .header-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-header {
+            background: rgba(255,255,255,0.12);
+            color: white;
+            border: 1.5px solid rgba(255,255,255,0.3);
+            padding: 10px 22px;
+            border-radius: 10px;
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn-header:hover {
+            background: rgba(255,255,255,0.22);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        .btn-sair {
+            border-color: rgba(231,76,60,0.5);
+            color: #e74c3c;
+        }
+        .btn-sair:hover {
+            background: rgba(231,76,60,0.15);
+            border-color: #e74c3c;
+        }
+
+        /* Cards de estatisticas */
+        .stats {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            flex: 1 1 160px;
+            background: rgba(0, 18, 51, 0.85);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            text-align: center;
+            border-left: 5px solid;
+        }
+
+        .card.livres { border-left-color: #27ae60; }
+        .card.ocupadas { border-left-color: #e74c3c; }
+        .card.percentual { border-left-color: #001d3d; }
+        .card.acessos { border-left-color: #f39c12; }
+
+        .card .valor {
+            font-size: 2.2rem;
+            font-weight: 700;
+            line-height: 1.2;
+            color: white;
+        }
+
+        .card .rotulo {
+            color: rgba(255,255,255,0.55);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+
+        /* Painel / Secao */
+        .painel {
+            background: rgba(0, 18, 51, 0.75);
+            border: 1.5px solid rgba(255,255,255,0.15);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+            backdrop-filter: blur(8px);
+        }
+
+        .painel-titulo {
+            color: white;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 400;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* Grid 2 colunas */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* Tabela */
+        .tabela-container {
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            background: rgba(0, 40, 85, 0.9);
+            color: rgba(255,255,255,0.9);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 12px 14px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+
+        tbody td {
+            color: rgba(255,255,255,0.85);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.82rem;
+            padding: 10px 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        tbody tr:hover {
+            background: rgba(255,255,255,0.07);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .badge-livre {
+            background: rgba(39,174,96,0.2);
+            color: #2ecc71;
+        }
+
+        .badge-ocupada {
+            background: rgba(231,76,60,0.2);
+            color: #e74c3c;
+        }
+
+        .badge-ok {
+            background: rgba(39,174,96,0.2);
+            color: #27ae60;
+        }
+
+        .badge-alerta {
+            background: rgba(243,156,18,0.2);
+            color: #f39c12;
+        }
+
+        .badge-erro {
+            background: rgba(231,76,60,0.2);
+            color: #e74c3c;
+        }
+
+        /* Log ao vivo */
+        .log-container {
+            max-height: 260px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .log-item {
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.78rem;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: rgba(0, 18, 51, 0.5);
+        }
+
+        .log-entrada { color: #2ecc71; border-left: 3px solid #27ae60; }
+        .log-saida { color: #e74c3c; border-left: 3px solid #e74c3c; }
+
+        /* Configuracoes */
+        .config-form {
+            display: flex;
+            gap: 16px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .config-campo {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .config-campo label {
+            display: block;
+            color: rgba(255,255,255,0.6);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.75rem;
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .config-campo input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(255,255,255,0.2);
+            background: rgba(0, 18, 51, 0.6);
+            color: white;
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .config-campo input:focus {
+            border-color: #62b6cb;
+        }
+
+        .btn-salvar {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 10px;
+            background: #27ae60;
+            color: white;
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+        .btn-salvar:hover { background: #2ecc71; }
+
+        .config-msg {
+            color: #2ecc71;
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.78rem;
+            margin-top: 10px;
+            min-height: 20px;
+        }
+
+        /* Botoes exportar */
+        .export-btns {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-export {
+            padding: 10px 20px;
+            border: 1.5px solid rgba(255,255,255,0.25);
+            border-radius: 10px;
+            background: rgba(0, 40, 85, 0.6);
+            color: rgba(255,255,255,0.9);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn-export:hover {
+            background: rgba(0, 40, 85, 0.9);
+            border-color: rgba(255,255,255,0.5);
+            color: white;
+        }
+
+        .btn-excel {
+            background: linear-gradient(135deg, #1a7f37, #27ae60);
+            border-color: #27ae60;
+            color: white;
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 14px 28px;
+            letter-spacing: 0.8px;
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+        }
+        .btn-excel:hover {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            border-color: #2ecc71;
+            box-shadow: 0 6px 20px rgba(46, 204, 113, 0.4);
+            transform: translateY(-1px);
+        }
+
+        /* Barra de progresso para dias da semana */
+        .dia-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .dia-label {
+            color: rgba(255,255,255,0.7);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.8rem;
+            width: 70px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .dia-barra-bg {
+            flex: 1;
+            height: 22px;
+            background: rgba(0, 18, 51, 0.5);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .dia-barra {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            border-radius: 6px;
+            transition: width 0.5s ease;
+            min-width: 2px;
+        }
+
+        .dia-valor {
+            color: rgba(255,255,255,0.5);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.75rem;
+            width: 30px;
+            flex-shrink: 0;
+        }
+
+        /* Hora pico */
+        .hora-grid {
+            display: flex;
+            gap: 3px;
+            align-items: flex-end;
+            height: 120px;
+            padding-top: 10px;
+        }
+
+        .hora-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            height: 100%;
+        }
+
+        .hora-barra {
+            width: 100%;
+            max-width: 28px;
+            background: linear-gradient(180deg, #62b6cb, #27ae60);
+            border-radius: 4px 4px 0 0;
+            transition: height 0.5s ease;
+            min-height: 2px;
+        }
+
+        .hora-label {
+            color: rgba(255,255,255,0.4);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.55rem;
+            margin-top: 4px;
+        }
+
+        /* Footer */
+        .footer-admin {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255,255,255,0.4);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.78rem;
+            font-style: italic;
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .header {
+                flex-direction: column;
+                align-items: start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- Header -->
+        <div class="header">
+            <h1>PAINEL ADMINISTRATIVO</h1>
+            <div class="header-btns">
+                <a href="index.html" class="btn-header">MAPA AO VIVO</a>
+                <button class="btn-header btn-sair" onclick="sair()">SAIR</button>
+            </div>
+        </div>
+
+        <!-- Cards de estatisticas -->
+        <div class="stats">
+            <div class="card livres">
+                <div class="valor" id="stat-livres">--</div>
+                <div class="rotulo">Livres</div>
+            </div>
+            <div class="card ocupadas">
+                <div class="valor" id="stat-ocupadas">--</div>
+                <div class="rotulo">Ocupadas</div>
+            </div>
+            <div class="card percentual">
+                <div class="valor" id="stat-lotacao">--%</div>
+                <div class="rotulo">Lotacao</div>
+            </div>
+            <div class="card acessos">
+                <div class="valor" id="stat-acessos">--</div>
+                <div class="rotulo">Acessos Hoje</div>
+            </div>
+        </div>
+
+        <!-- Linha 1: Log ao vivo + Status das vagas -->
+        <div class="grid-2">
+
+            <!-- Log ao vivo -->
+            <div class="painel">
+                <div class="painel-titulo">LOG EM TEMPO REAL</div>
+                <div class="log-container" id="log-container">
+                    <div class="log-item" style="color: rgba(255,255,255,0.3);">Aguardando movimentacoes...</div>
+                </div>
+            </div>
+
+            <!-- Status de todas as vagas -->
+            <div class="painel">
+                <div class="painel-titulo">STATUS DAS VAGAS</div>
+                <div class="tabela-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Vaga</th>
+                                <th>Status</th>
+                                <th>Atualizado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-vagas">
+                            <tr><td colspan="3" style="color:rgba(255,255,255,0.3);">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Linha 2: Picos por hora + Dias da semana -->
+        <div class="grid-2">
+
+            <!-- Grafico de picos por hora -->
+            <div class="painel">
+                <div class="painel-titulo">ENTRADAS POR HORA</div>
+                <div class="hora-grid" id="grafico-horas"></div>
+            </div>
+
+            <!-- Grafico dias da semana -->
+            <div class="painel">
+                <div class="painel-titulo">MOVIMENTACAO POR DIA DA SEMANA</div>
+                <div id="grafico-dias"></div>
+            </div>
+
+        </div>
+
+        <!-- Linha 3: Historico + Saude dos sensores -->
+        <div class="grid-2">
+
+            <!-- Historico de transacoes -->
+            <div class="painel">
+                <div class="painel-titulo">HISTORICO DE TRANSACOES</div>
+                <div class="tabela-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Vaga</th>
+                                <th>Entrada</th>
+                                <th>Saida</th>
+                                <th>Tempo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-historico">
+                            <tr><td colspan="4" style="color:rgba(255,255,255,0.3);">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Saude dos sensores -->
+            <div class="painel">
+                <div class="painel-titulo">SAUDE DOS SENSORES</div>
+                <div class="tabela-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Vaga</th>
+                                <th>Usos</th>
+                                <th>Ultima Atividade</th>
+                                <th>Saude</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-saude">
+                            <tr><td colspan="4" style="color:rgba(255,255,255,0.3);">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Configuracoes -->
+        <div class="painel">
+            <div class="painel-titulo">CONFIGURACOES DO ESTACIONAMENTO</div>
+            <div class="config-form">
+                <div class="config-campo">
+                    <label>PRECO POR HORA (R$)</label>
+                    <input type="number" id="config-preco" step="0.50" min="0" placeholder="10.00">
+                </div>
+                <div class="config-campo">
+                    <label>TOLERANCIA (MINUTOS)</label>
+                    <input type="number" id="config-tolerancia" min="0" placeholder="15">
+                </div>
+                <button class="btn-salvar" onclick="salvarConfig()">SALVAR</button>
+            </div>
+            <div class="config-msg" id="config-msg"></div>
+        </div>
+
+        <!-- Exportar relatorios -->
+        <div class="painel">
+            <div class="painel-titulo">EXPORTAR RELATORIOS</div>
+            <div class="export-btns">
+                <a class="btn-export btn-excel" href="#">BAIXAR RELATORIO COMPLETO (EXCEL)</a>
+            </div>
+            <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <a class="btn-export" href="#" target="_blank">CSV - Demanda</a>
+                <a class="btn-export" href="#" target="_blank">CSV - Sensores</a>
+                <a class="btn-export" href="#" target="_blank">CSV - Financeiro</a>
+            </div>
+        </div>
+
+        <div class="footer-admin">
+            <p>Painel Administrativo - Estacionamento Inteligente UCL - PI III</p>
+        </div>
+
+    </div>
+
+    <!-- Socket.IO Client -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>

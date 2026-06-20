@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>SaaS Estacionamento - Laboratório de Validação</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        .painel { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-top: 5px solid #1a73e8; }
+        
+        /* Grids e Layout */
+        .grid-vagas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+        .vaga { width: 45px; height: 60px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; border-radius: 4px; font-size: 14px; }
+        .livre { background-color: #34a853; }
+        .ocupada { background-color: #ea4335; }
+
+        .dashboard-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .card { background: #e8f0fe; padding: 15px; border-radius: 8px; text-align: center; }
+        .card h3 { margin: 0; font-size: 14px; color: #5f6368; }
+        .card p { margin: 10px 0 0; font-size: 24px; font-weight: bold; color: #1a73e8; }
+
+        /* Log e Pre */
+        #caixa-log { background: #1e1e1e; color: #00ff00; font-family: monospace; height: 120px; overflow-y: auto; padding: 10px; border-radius: 6px; font-size: 13px; }
+        pre { background: #2d2d2d; color: #a6e22e; padding: 15px; border-radius: 6px; overflow-x: auto; font-size: 13px; max-height: 400px; }
+
+        /* Botões */
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+        button { padding: 10px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; background: #1a73e8; color: white; }
+        button:hover { background: #1557b0; }
+        .btn-csv { background: #34a853; }
+        .btn-csv:hover { background: #218838; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🚀 Validação do Back-end (Etapa Final)</h1>
+
+        <div class="dashboard-cards" id="cards-topo">
+            <div class="card"><h3>Vagas Livres</h3><p id="v-livres">-</p></div>
+            <div class="card"><h3>Vagas Ocupadas</h3><p id="v-ocupadas">-</p></div>
+            <div class="card"><h3>Acessos Hoje</h3><p id="v-acessos">-</p></div>
+        </div>
+
+        <div class="painel">
+            <h2>🛡️ Monitoramento em Tempo Real (Guarita)</h2>
+            <div id="caixa-log">Aguardando sinais do MQTT...</div>
+            <div class="grid-vagas" id="mapa-vagas"></div>
+        </div>
+
+        <div class="painel" style="border-top-color: #ea4335;">
+            <h2>📊 Relatórios Estratégicos (Gerência)</h2>
+            
+            <div class="btn-group">
+                <button onclick="carregarAnalise('demanda')">📈 Ver Demanda (Picos/Semana)</button>
+                <button onclick="carregarAnalise('ranking')">🩺 Ver Saúde das Vagas</button>
+                <button onclick="carregarAnalise('permanencia')">💰 Ver Financeiro & Ticket</button>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-csv" onclick="baixar('demanda')">📥 CSV Demanda</button>
+                <button class="btn-csv" onclick="baixar('saude')">📥 CSV Saúde</button>
+                <button class="btn-csv" onclick="baixar('permanencia')">📥 CSV Financeiro</button>
+            </div>
+
+            <div id="display-resultado">
+                <p>Clique em um relatório para validar o JSON processado pelo Back-end.</p>
+                <pre id="json-output" style="display:none;"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <script>
+        const API = 'http://localhost:3000/api';
+        const socket = io('http://localhost:3000');
+
+        async function atualizarCards() {
+            const res = await fetch(`${API}/relatorios/estatisticas`);
+            const d = await res.json();
+            document.getElementById('v-livres').innerText = d.livres;
+            document.getElementById('v-ocupadas').innerText = d.ocupadas;
+            document.getElementById('v-acessos').innerText = d.acessosHoje;
+        }
+
+        async function carregarStatusVagas() {
+            const res = await fetch(`${API}/vagas`);
+            const vagas = await res.json();
+            vagas.forEach(v => {
+                const el = document.getElementById(`v-${v.numero}`);
+                if(el) el.className = v.ocupada ? 'vaga ocupada' : 'vaga livre';
+            });
+        }
+
+        // Eventos WebSocket
+        socket.on('vagaAtualizada', (d) => {
+            const el = document.getElementById(`v-${d.numero}`);
+            if(el) el.className = d.ocupada ? 'vaga ocupada' : 'vaga livre';
+            atualizarCards();
+        });
+
+        socket.on('novoLog', (d) => {
+            const log = document.getElementById('caixa-log');
+            log.innerHTML += `<div>${d.texto}</div>`;
+            log.scrollTop = log.scrollHeight;
+        });
+
+        // Relatórios
+        async function carregarAnalise(tipo) {
+            const out = document.getElementById('json-output');
+            out.style.display = 'block';
+            out.innerText = 'Buscando inteligência de dados...';
+            const res = await fetch(`${API}/relatorios/${tipo}`);
+            const data = await res.json();
+            out.innerText = JSON.stringify(data, null, 4);
+        }
+
+        function baixar(tipo) {
+            window.open(`${API}/relatorios/exportar/${tipo}`, '_blank');
+        }
+
+        // NOVO: Busca o passado no Banco de Dados
+        async function carregarHistoricoLog() {
+            try {
+                const res = await fetch(`${API}/relatorios/historico`);
+                const historico = await res.json();
+                
+                const log = document.getElementById('caixa-log');
+                log.innerHTML = ''; // Limpa a mensagem de "Aguardando..."
+
+                // O back-end manda do mais novo para o mais velho.
+                // Revertemos para imprimir de cima para baixo na tela.
+                historico.reverse().forEach(evento => {
+                    const horaEntrada = new Date(evento.entrada).toLocaleTimeString('pt-BR');
+                    
+                    // Imprime a linha de Entrada (Verde)
+                    log.innerHTML += `<div style="color: #4CAF50;">[${horaEntrada}] 🚗 Entrada na ${evento.vaga}</div>`;
+
+                    // Se o carro já saiu, imprime a linha de Saída também (Laranja)
+                    if (evento.saida !== "Estacionado") {
+                        const horaSaida = new Date(evento.saida).toLocaleTimeString('pt-BR');
+                        log.innerHTML += `<div style="color: #FF9800;">[${horaSaida}] 💨 Saída da ${evento.vaga} | Tempo: ${evento.tempoOcupado}</div>`;
+                    }
+                });
+
+                log.scrollTop = log.scrollHeight; // Desce a barra de rolagem pro final
+            } catch (erro) {
+                console.error("Erro ao carregar histórico", erro);
+            }
+        }
+
+        // Inicialização
+        async function init() {
+            // Desenha o mapa vazio
+            const mapa = document.getElementById('mapa-vagas');
+            for(let i=1; i<=21; i++) {
+                const d = document.createElement('div');
+                d.id = `v-${i}`; d.className = 'vaga livre'; d.innerText = i;
+                mapa.appendChild(d);
+            }
+            // Carrega dados iniciais
+            atualizarCards();
+            carregarStatusVagas();
+            carregarHistoricoLog(); // <-- AGORA CHAMAMOS O HISTÓRICO AQUI!
+        }
+
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+// Isso diz ao Prisma para gerar o código em JavaScript para o Node usar
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Isso diz que vamos usar o PostgreSQL e pegar a senha do arquivo .env
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =========================================
+// TABELA 1: CONFIGURAÇÕES (GERÊNCIA)
+// =========================================
+model Configuracao {
+  id                     Int      @id @default(1) // Usaremos sempre o ID 1
+  precoHora              Float    @default(10.0)  // R$ 10,00 por hora
+  tempoToleranciaMinutos Int      @default(15)    // 15 minutos de carência
+  atualizadoEm           DateTime @updatedAt
+}
+
+// =========================================
+// TABELA 2: O STATUS ATUAL DAS VAGAS
+// =========================================
+model Vaga {
+  id           Int          @id @default(autoincrement())
+  numero       Int          @unique // Vaga 1, Vaga 2, etc. (Até 21)
+  ocupada      Boolean      @default(false) // false = Livre, true = Ocupada
+  atualizadoEm DateTime     @updatedAt
+  
+  // Relacionamento: Uma vaga tem vários eventos no histórico
+  historico    EventoVaga[]
+}
+
+// =========================================
+// TABELA 3: O HISTÓRICO PARA OS RELATÓRIOS
+// =========================================
+model EventoVaga {
+  id                Int       @id @default(autoincrement())
+  vagaId            Int
+  vaga              Vaga      @relation(fields: [vagaId], references: [id])
+  
+  horaEntrada       DateTime  @default(now()) // Marca a hora que o carro parou
+  horaSaida         DateTime? // Fica vazio (nulo) até o carro sair
+  tempoTotalMinutos Int?      // Tempo total da estadia
+  
+  // NOVO CAMPO FINANCEIRO:
+  valorCobrado      Float?    // R$ 0.00 se for evasão/tolerância, ou o valor calculado
+}

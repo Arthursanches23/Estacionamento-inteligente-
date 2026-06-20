@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa da Maquete (Layout ∩ Blindado) - Smart Parking</title>
+    <style>
+        /* Estilos Base */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5; /* Fundo claro para contrastar a rua */
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 { margin-bottom: 5px; color: #4CAF50; }
+        p { margin-top: 0; color: #555; margin-bottom: 30px; }
+
+        /* =========================================
+           A MAQUETE (O Tabuleiro de Grama)
+           ========================================= */
+        .maquete-container {
+            position: relative;
+            width: 800px;
+            height: 700px;
+            background-color: #2e7d32; /* Cor da Grama */
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+            border: 10px solid #2e7d32; /* Borda grossa de grama */
+            overflow: hidden; /* Garante que asfalto fique dentro */
+        }
+
+        /* O Asfalto (Formato de U invertido) */
+        .asfalto-u {
+            position: absolute;
+            top: 50px;
+            left: 50px;
+            right: 50px;
+            bottom: 0;
+            background-color: #3b3b3b; /* Cor do Asfalto */
+            border-radius: 60px 60px 0 0;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        /* Pista central (Tracejado amarelo) */
+        .pista-u-invertido {
+            position: absolute;
+            top: 130px;
+            bottom: 0;
+            left: 150px;
+            right: 150px;
+            border: 4px dashed #ffeb3b;
+            border-bottom: none; /* Aberto embaixo */
+            border-radius: 60px 60px 0 0;
+            pointer-events: none;
+            opacity: 0.6;
+            z-index: 5; /* Fica em cima da grama do asfalto */
+        }
+
+        /* =========================================
+           AS VAGAS DE ESTACIONAMENTO (Para dentro)
+           ========================================= */
+        .grupo-vagas {
+            position: absolute;
+            display: flex;
+            z-index: 10;
+        }
+
+        /* Esquerda (13 a 21) descendo, voltadas para o centro */
+        .vagas-esquerda {
+            flex-direction: column;
+            top: 150px;
+            left: calc(150px + 4px); /* Adjacente à linha interna da pista */
+            gap: 6px;
+        }
+
+        /* Topo (12 a 10) Esq para Dir, voltadas para baixo */
+        .vagas-topo {
+            flex-direction: row;
+            top: calc(130px + 4px); /* Adjacente à linha interna do topo */
+            left: 50%;
+            transform: translateX(-50%);
+            gap: 15px;
+        }
+
+        /* Direita (9 a 1) descendo, voltadas para o centro */
+        .vagas-direita {
+            flex-direction: column;
+            top: 150px;
+            right: calc(150px + 4px); /* Adjacente à linha interna da pista */
+            gap: 6px;
+        }
+
+        /* Espaçamento visual a cada 3 vagas */
+        .espaco-divisao {
+            margin-bottom: 25px; 
+            position: relative;
+        }
+        
+        /* Linha visual imitando a divisória dos setores */
+        .espaco-divisao::after {
+            content: "";
+            position: absolute;
+            bottom: -16px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: #fff;
+            opacity: 0.3;
+        }
+
+        /* Design Individual de cada Vaga */
+        .vaga {
+            background-color: #4CAF50; /* Verde (Livre) */
+            border: 2px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            color: white;
+            border-radius: 4px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        /* Proporções */
+        .vaga-lateral { width: 90px; height: 40px; } /* Laterais */
+        .vaga-topo-unid { width: 50px; height: 90px; }    /* Topo */
+
+        /* Status Ocupado */
+        .vaga.livre { background-color: #4CAF50; }
+        .vaga.ocupada { 
+            background-color: #ea4335; /* Vermelho */
+            box-shadow: 0 0 15px rgba(234, 67, 53, 0.6), inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        /* O Carrinho (Gira dependendo de onde estacionou, voltado para a pista) */
+        .vaga.ocupada::before {
+            content: "🚗";
+            font-size: 26px;
+            position: absolute;
+        }
+        .vagas-esquerda .vaga.ocupada::before { transform: rotate(90deg); } /* Vira pra esquerda, em direção à pista */
+        .vagas-direita .vaga.ocupada::before { transform: rotate(-90deg); }  /* Vira pra direita, em direção à pista */
+        .vagas-topo .vaga.ocupada::before { transform: rotate(0deg); }   /* Vira pra baixo, em direção à pista */
+
+        /* Legenda */
+        .legenda { display: flex; gap: 20px; margin-top: 20px; }
+        .item-legenda { display: flex; align-items: center; gap: 8px; }
+        .cor { width: 20px; height: 20px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <h1>Visão Aérea da Maquete Blindada (Layout ∩) 🛰️</h1>
+    <p>Monitoramento em tempo real do formato físico da maquete</p>
+
+    <div class="maquete-container">
+        <div class="asfalto-u">
+            <div class="pista-u-invertido"></div>
+        </div>
+
+        <div class="grupo-vagas vagas-esquerda" id="box-esquerda"></div>
+
+        <div class="grupo-vagas vagas-topo" id="box-topo"></div>
+
+        <div class="grupo-vagas vagas-direita" id="box-direita"></div>
+    </div>
+
+    <div class="legenda">
+        <div class="item-legenda"><div class="cor" style="background: #4CAF50;"></div> Livre</div>
+        <div class="item-legenda"><div class="cor" style="background: #ea4335;"></div> Ocupada</div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <script>
+        const API = 'http://localhost:3000/api';
+        const socket = io('http://localhost:3000');
+
+        function desenharMapa() {
+            const boxEsq = document.getElementById('box-esquerda');
+            const boxTopo = document.getElementById('box-topo');
+            const boxDir = document.getElementById('box-direita');
+
+            // 1. Esquerda: do 13 ao 21 (de cima para baixo)
+            for (let i = 13; i <= 21; i++) {
+                // Adiciona espaço depois da vaga 15 e da 18
+                let classeEspaco = (i === 15 || i === 18) ? ' espaco-divisao' : '';
+                boxEsq.innerHTML += `<div id="vaga-${i}" class="vaga vaga-lateral livre${classeEspaco}">${i}</div>`;
+            }
+
+            // 2. Topo: 12, 11 e 10 (da esquerda para a direita)
+            for (let i = 12; i >= 10; i--) {
+                boxTopo.innerHTML += `<div id="vaga-${i}" class="vaga vaga-topo-unid livre">${i}</div>`;
+            }
+
+            // 3. Direita: do 9 ao 1 (de cima para baixo)
+            for (let i = 9; i >= 1; i--) {
+                // Adiciona espaço depois da vaga 7 e da 4
+                let classeEspaco = (i === 7 || i === 4) ? ' espaco-divisao' : '';
+                boxDir.innerHTML += `<div id="vaga-${i}" class="vaga vaga-lateral livre${classeEspaco}">${i}</div>`;
+            }
+        }
+
+        // Lógica de Conexão com o Back-end (Mantida)
+        async function carregarStatusInicial() {
+            try {
+                const res = await fetch(`${API}/vagas`);
+                const vagas = await res.json();
+                vagas.forEach(v => atualizarCorVaga(v.numero, v.ocupada));
+            } catch (erro) {
+                console.error("Erro ao carregar mapa:", erro);
+            }
+        }
+
+        socket.on('vagaAtualizada', (dados) => {
+            atualizarCorVaga(dados.numero, dados.ocupada);
+        });
+
+        function atualizarCorVaga(numero, isOcupada) {
+            const elemento = document.getElementById(`vaga-${numero}`);
+            if (elemento) {
+                if (isOcupada) {
+                    elemento.classList.remove('livre');
+                    elemento.classList.add('ocupada');
+                } else {
+                    elemento.classList.remove('ocupada');
+                    elemento.classList.add('livre');
+                }
+            }
+        }
+
+        // Inicia a renderização
+        desenharMapa();
+        carregarStatusInicial();
+    </script>
+</body>
+</html>

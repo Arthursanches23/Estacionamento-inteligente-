@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Lexend+Deca:wght@100..900&family=Syne:wght@400..800&display=swap" rel="stylesheet">
+    <title>Estacionamento Inteligente UCL</title>
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Bebas Neue', 'Inter', 'Lexend Deca', 'Syne';
+        }
+
+        body {
+            background: radial-gradient(circle, #011638, #001233, #002855, #62b6cb, #a2d6f9, #62b6cb , #002855, #001233);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1.25rem;
+        }
+
+        .container {
+            max-width: 75rem;
+            width: 100%;
+            background: transparent;
+            border-radius: 24px;
+            box-shadow: 0 25px 90px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        /* Cabecalho */
+        .header {
+            color: white;
+            opacity: 90%;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 500;
+        }
+
+        /* Cards de estatisticas */
+        .stats {
+            display: flex;
+            gap: 20px;
+            padding: 30px 30px 20px 30px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            flex: 1 1 180px;
+            background: #f8fafd;
+            opacity: 70%;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            text-align: center;
+            border-left: 5px solid;
+        }
+
+        .card.livres { border-left-color: #27ae60; }
+        .card.ocupadas { border-left-color: #e74c3c; }
+        .card.percentual { border-left-color: #001d3d; }
+
+        .card .valor {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .card .rotulo {
+            color: #7f8c8d;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+
+        /* Area do mapa */
+        .mapa-container {
+            padding: 0 30px 30px 30px;
+        }
+
+        .mapa-titulo {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .mapa-titulo h2 {
+            letter-spacing: 0.04rem;
+            color: white;
+            opacity: 90%;
+            font-weight: 500;
+        }
+
+        .legenda {
+            display: flex;
+            gap: 20px;
+        }
+
+        .legenda-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: white;
+            opacity: 0.9;
+        }
+
+        .legenda-cor {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .legenda-cor.livre { background: #27ae60; }
+        .legenda-cor.ocupada { background: #e74c3c; }
+
+        /* Instrucoes */
+        .info-editavel {
+            text-align: center;
+            padding: 10px 30px 30px 30px;
+            color: white;
+            opacity: 90%;
+            font-style: italic;
+            border-top: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .info-editavel p {
+            margin: 5px 0;
+        }
+
+        /* ==========================================
+           MAPA DO ESTACIONAMENTO (layout maquete)
+           ========================================== */
+        .parking-lot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 540px;
+            margin: 0 auto;
+        }
+
+        .line-v {
+            width: 3px;
+            height: 100%;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(255,255,255,0.55) 0px, rgba(255,255,255,0.55) 10px,
+                transparent 10px, transparent 22px
+            );
+        }
+
+        /* ARCO */
+        .arc { width: 100%; }
+
+        .arc-road {
+            background: #1e1e1e;
+            border-radius: 250px 250px 0 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 42px 0;
+            position: relative;
+        }
+
+        .arc-road::before {
+            content: '';
+            position: absolute;
+            top: 14px; left: 14px; right: 14px; bottom: 0;
+            border-radius: 236px 236px 0 0;
+            border: 3px dashed rgba(255,255,255,0.25);
+            border-bottom: none;
+            pointer-events: none;
+        }
+
+        .top-spots-outer {
+            display: flex;
+            flex-direction: row;
+            gap: 2px;
+            justify-content: center;
+            margin-top: 40px;
+            z-index: 1;
+        }
+
+        .vaga-top {
+            width: 68px;
+            height: 72px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 8px;
+            border: 1.5px solid rgba(255,255,255,0.3);
+            background: #1e1e1e;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .vaga-top:hover { background-color: #2a2a2a; }
+
+        .vaga-top .vaga-num {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .vaga-top .vaga-line-v {
+            width: 2px;
+            height: 30%;
+            background: rgba(255,255,255,0.6);
+            margin-top: 6px;
+            position: relative;
+        }
+
+        .vaga-top .vaga-line-v::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 2px;
+            background: rgba(255,255,255,0.6);
+        }
+
+        .arc-perim {
+            width: 100%;
+            height: 10px;
+            margin-top: 6px;
+            border-bottom: 2px solid rgba(255,255,255,0.15);
+        }
+
+        .arc-to-body {
+            width: 100%;
+            height: 10px;
+            display: flex;
+        }
+
+        .arc-body-left, .arc-body-right {
+            flex: 1;
+            background: #3d3248;
+        }
+
+        .arc-body-center {
+            width: 55px;
+            background: transparent;
+            flex-shrink: 0;
+        }
+
+        /* CORPO */
+        .pk-body {
+            display: flex;
+            flex-direction: row;
+            width: 100%;
+        }
+
+        .leg {
+            display: flex;
+            flex-direction: row;
+            flex: 1;
+        }
+
+        .perim {
+            width: 42px;
+            background: #1e1e1e;
+            display: flex;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .spots-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #3d3248;
+        }
+
+        .block {
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+        }
+
+        .separator {
+            height: 20px;
+            background: #1e1e1e;
+            position: relative;
+        }
+
+        .sep-notch-r {
+            position: absolute;
+            right: -10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            background: #1e1e1e;
+            border-radius: 50%;
+        }
+
+        .sep-notch-l {
+            position: absolute;
+            left: -10px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            background: #1e1e1e;
+            border-radius: 50%;
+        }
+
+        .open-center {
+            width: 55px;
+            background: transparent;
+            flex-shrink: 0;
+        }
+
+        /* VAGA LATERAL */
+        .vaga-slot {
+            height: 44px;
+            background-color: #3d3248;
+            border: 1px solid rgba(255,255,255,0.18);
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            position: relative;
+            padding: 0 14px;
+        }
+
+        .vaga-slot:hover { background-color: #4e4260; }
+
+        .vaga-slot.livre { background-color: #27ae60; }
+        .vaga-slot.livre:hover { background-color: #2ecc71; }
+        .vaga-slot.ocupada { background-color: #e74c3c; }
+        .vaga-slot.ocupada:hover { background-color: #ec7063; }
+
+        .vaga-top.livre { background-color: #27ae60; }
+        .vaga-top.livre:hover { background-color: #2ecc71; }
+        .vaga-top.ocupada { background-color: #e74c3c; }
+        .vaga-top.ocupada:hover { background-color: #ec7063; }
+
+        .vaga-num {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #fff;
+            z-index: 1;
+        }
+
+        .vaga-line {
+            position: absolute;
+            width: 40%;
+            height: 2px;
+            background: rgba(255,255,255,0.6);
+        }
+
+        .vaga-line-end {
+            position: absolute;
+            width: 2px;
+            height: 10px;
+            background: rgba(255,255,255,0.6);
+        }
+
+        /* Esquerda: numero esq, linha dir */
+        .vaga-left { flex-direction: row; }
+        .vaga-left .vaga-num { margin-right: auto; }
+        .vaga-left .vaga-line { right: 14px; top: 50%; transform: translateY(-50%); }
+        .vaga-left .vaga-line-end { right: 14px; top: 50%; transform: translateY(-50%); }
+
+        /* Direita: numero dir, linha esq */
+        .vaga-right { flex-direction: row-reverse; }
+        .vaga-right .vaga-num { margin-left: auto; }
+        .vaga-right .vaga-line { left: 14px; top: 50%; transform: translateY(-50%); }
+        .vaga-right .vaga-line-end { left: 14px; top: 50%; transform: translateY(-50%); }
+
+        /* BASE */
+        .pk-base {
+            display: flex;
+            flex-direction: row;
+            width: 100%;
+        }
+
+        .base-leg {
+            flex: 1;
+            height: 36px;
+            background: #1e1e1e;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .base-left { border-radius: 0 0 0 4px; }
+        .base-right { border-radius: 0 0 4px 0; }
+
+        .gate {
+            width: 36px;
+            height: 8px;
+            background: #777;
+            border-radius: 2px 2px 0 0;
+        }
+
+        .base-gap {
+            width: 55px;
+            flex-shrink: 0;
+            background: transparent;
+        }
+
+        .base-labels {
+            display: flex;
+            width: 100%;
+            max-width: 540px;
+            margin: 8px auto 0;
+            justify-content: space-between;
+            padding: 0 30px;
+        }
+
+        .label-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .label-arrow {
+            font-size: 1.3rem;
+            font-weight: 900;
+            color: white;
+            opacity: 0.9;
+        }
+
+        .label-text {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: white;
+            opacity: 0.9;
+            letter-spacing: 0.12em;
+        }
+
+        .total-vagas {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: white;
+            opacity: 0.7;
+            letter-spacing: 0.1em;
+        }
+
+        /* Botao Admin */
+        .btn-admin {
+            background: linear-gradient(135deg, #62b6cb, #a2d6f9);
+            color: #001233;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 10px;
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.25s;
+            box-shadow: 0 4px 15px rgba(98, 182, 203, 0.3);
+        }
+        .btn-admin:hover {
+            background: linear-gradient(135deg, #a2d6f9, #62b6cb);
+            box-shadow: 0 6px 20px rgba(162, 214, 249, 0.4);
+            transform: translateY(-1px);
+        }
+
+        /* Modal de Login */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.ativo { display: flex; }
+
+        .modal-box {
+            background: linear-gradient(135deg, #001233, #002855);
+            border: 1.5px solid rgba(255,255,255,0.15);
+            border-radius: 20px;
+            padding: 40px 36px;
+            width: 90%;
+            max-width: 380px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.5);
+        }
+
+        .modal-box h2 {
+            color: white;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 400;
+            text-align: center;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .modal-box p.subtitulo {
+            color: rgba(255,255,255,0.5);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.8rem;
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .modal-campo {
+            margin-bottom: 16px;
+        }
+
+        .modal-campo label {
+            display: block;
+            color: rgba(255,255,255,0.7);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.78rem;
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .modal-campo input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.06);
+            color: white;
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .modal-campo input:focus {
+            border-color: #62b6cb;
+        }
+
+        .modal-campo input::placeholder {
+            color: rgba(255,255,255,0.25);
+        }
+
+        .modal-erro {
+            color: #e74c3c;
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.78rem;
+            text-align: center;
+            margin-bottom: 12px;
+            min-height: 18px;
+        }
+
+        .btn-entrar {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 10px;
+            background: #27ae60;
+            color: white;
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-entrar:hover { background: #2ecc71; }
+
+        .btn-fechar-modal {
+            display: block;
+            margin: 16px auto 0;
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.4);
+            font-family: 'Lexend Deca', sans-serif;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .btn-fechar-modal:hover { color: rgba(255,255,255,0.7); }
+
+        /* Responsividade */
+        @media (max-width: 600px) {
+            .header {
+                flex-direction: column;
+                align-items: start;
+                gap: 10px;
+            }
+            .parking-lot {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Cabecalho -->
+        <div class="header">
+            <h1>BEM VINDO(A) AO ESTACIONAMENTO UCL</h1>
+            <button class="btn-admin" onclick="abrirModalLogin()">ADMINISTRADOR</button>
+        </div>
+
+        <!-- Cards de estatisticas -->
+        <div class="stats">
+            <div class="card livres">
+                <div class="valor" id="livres-count">21</div>
+                <div class="rotulo">Vagas Livres</div>
+            </div>
+            <div class="card ocupadas">
+                <div class="valor" id="ocupadas-count">0</div>
+                <div class="rotulo">Vagas Ocupadas</div>
+            </div>
+            <div class="card percentual">
+                <div class="valor" id="percentual">0%</div>
+                <div class="rotulo">Lotacao</div>
+            </div>
+        </div>
+
+        <!-- Area do mapa -->
+        <div class="mapa-container">
+            <div class="mapa-titulo">
+                <h2>Mapa do Estacionamento</h2>
+                <div class="legenda">
+                    <div class="legenda-item">
+                        <div class="legenda-cor livre"></div>
+                        <span>Livre</span>
+                    </div>
+                    <div class="legenda-item">
+                        <div class="legenda-cor ocupada"></div>
+                        <span>Ocupada</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MAPA DO ESTACIONAMENTO -->
+            <div class="parking-lot">
+
+                <!-- ARCO SUPERIOR -->
+                <div class="arc">
+                    <div class="arc-road">
+                        <div class="top-spots-outer">
+                            <div class="vaga-top" data-vaga="12">
+                                <span class="vaga-num">12</span>
+                                <div class="vaga-line-v"></div>
+                            </div>
+                            <div class="vaga-top" data-vaga="11">
+                                <span class="vaga-num">11</span>
+                                <div class="vaga-line-v"></div>
+                            </div>
+                            <div class="vaga-top" data-vaga="10">
+                                <span class="vaga-num">10</span>
+                                <div class="vaga-line-v"></div>
+                            </div>
+                        </div>
+                        <div class="arc-perim"></div>
+                        <div class="arc-to-body">
+                            <div class="arc-body-left"></div>
+                            <div class="arc-body-center"></div>
+                            <div class="arc-body-right"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CORPO -->
+                <div class="pk-body">
+
+                    <!-- PERNA ESQUERDA (SAIDA) -->
+                    <div class="leg">
+                        <div class="perim"><div class="line-v"></div></div>
+                        <div class="spots-area">
+                            <div class="block">
+                                <div class="vaga-slot vaga-left" data-vaga="13"><span class="vaga-num">13</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-left" data-vaga="14"><span class="vaga-num">14</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-left" data-vaga="15"><span class="vaga-num">15</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                            </div>
+                            <div class="separator"><div class="sep-notch-r"></div></div>
+                            <div class="block">
+                                <div class="vaga-slot vaga-left" data-vaga="16"><span class="vaga-num">16</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-left" data-vaga="17"><span class="vaga-num">17</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-left" data-vaga="18"><span class="vaga-num">18</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                            </div>
+                            <div class="separator"><div class="sep-notch-r"></div></div>
+                            <div class="block">
+                                <div class="vaga-slot vaga-left" data-vaga="19"><span class="vaga-num">19</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-left" data-vaga="20"><span class="vaga-num">20</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-left" data-vaga="21"><span class="vaga-num">21</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ESPACO CENTRAL ABERTO -->
+                    <div class="open-center"></div>
+
+                    <!-- PERNA DIREITA (ENTRADA) -->
+                    <div class="leg">
+                        <div class="spots-area">
+                            <div class="block">
+                                <div class="vaga-slot vaga-right" data-vaga="9"><span class="vaga-num">9</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-right" data-vaga="8"><span class="vaga-num">8</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-right" data-vaga="7"><span class="vaga-num">7</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                            </div>
+                            <div class="separator"><div class="sep-notch-l"></div></div>
+                            <div class="block">
+                                <div class="vaga-slot vaga-right" data-vaga="6"><span class="vaga-num">6</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-right" data-vaga="5"><span class="vaga-num">5</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-right" data-vaga="4"><span class="vaga-num">4</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                            </div>
+                            <div class="separator"><div class="sep-notch-l"></div></div>
+                            <div class="block">
+                                <div class="vaga-slot vaga-right" data-vaga="3"><span class="vaga-num">3</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-right" data-vaga="2"><span class="vaga-num">2</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                                <div class="vaga-slot vaga-right" data-vaga="1"><span class="vaga-num">1</span><div class="vaga-line"></div><div class="vaga-line-end"></div></div>
+                            </div>
+                        </div>
+                        <div class="perim"><div class="line-v"></div></div>
+                    </div>
+
+                </div>
+
+                <!-- BASE -->
+                <div class="pk-base">
+                    <div class="base-leg base-left"><div class="gate"></div></div>
+                    <div class="base-gap"></div>
+                    <div class="base-leg base-right"><div class="gate"></div></div>
+                </div>
+            </div>
+
+            <!-- Labels SAIDA / ENTRADA -->
+            <div class="base-labels">
+                <div class="label-item">
+                    <span class="label-arrow">&#8593;</span>
+                    <span class="label-text">SAIDA</span>
+                </div>
+                <div class="label-item">
+                    <span class="label-arrow">&#8593;</span>
+                    <span class="label-text">ENTRADA</span>
+                </div>
+            </div>
+
+            <div class="total-vagas">21 VAGAS TOTAL</div>
+
+        </div>
+
+        <div class="info-editavel">
+            <p>Desenvolvido por alunos da faculdade UCL para o projeto de PI III</p>
+        </div>
+    </div>
+
+    <script>
+        // Contagem de vagas
+        function contarVagas() {
+            const vagas = document.querySelectorAll('[data-vaga]');
+            let ocupadas = 0;
+            vagas.forEach(v => {
+                if (v.classList.contains('ocupada')) ocupadas++;
+            });
+            const livres = vagas.length - ocupadas;
+            const percentual = vagas.length ? Math.round((ocupadas / vagas.length) * 100) : 0;
+
+            document.getElementById('livres-count').textContent = livres;
+            document.getElementById('ocupadas-count').textContent = ocupadas;
+            document.getElementById('percentual').textContent = percentual + '%';
+        }
+
+        // Clique para alternar status (teste manual)
+        document.querySelectorAll('[data-vaga]').forEach(vaga => {
+            vaga.addEventListener('click', function() {
+                if (this.classList.contains('ocupada')) {
+                    this.classList.remove('ocupada');
+                    this.classList.add('livre');
+                } else if (this.classList.contains('livre')) {
+                    this.classList.remove('livre');
+                    this.classList.add('ocupada');
+                } else {
+                    this.classList.add('ocupada');
+                }
+                contarVagas();
+            });
+        });
+
+        // Atualizar vaga pelo numero (para uso futuro com backend)
+        function atualizarVaga(numero, ocupada) {
+            const el = document.querySelector('[data-vaga="' + numero + '"]');
+            if (!el) return;
+            el.classList.remove('livre', 'ocupada');
+            el.classList.add(ocupada ? 'ocupada' : 'livre');
+            contarVagas();
+        }
+
+        // Inicializa contadores
+        contarVagas();
+    </script>
+
+    <!-- Modal de Login Admin -->
+    <div class="modal-overlay" id="modal-login">
+        <div class="modal-box">
+            <h2>PAINEL ADMINISTRATIVO</h2>
+            <p class="subtitulo">Acesso restrito ao administrador</p>
+            <form onsubmit="fazerLogin(event)">
+                <div class="modal-campo">
+                    <label>USUARIO</label>
+                    <input type="text" id="login-usuario" placeholder="Digite seu usuario" autocomplete="username" required>
+                </div>
+                <div class="modal-campo">
+                    <label>SENHA</label>
+                    <input type="password" id="login-senha" placeholder="Digite sua senha" autocomplete="current-password" required>
+                </div>
+                <div class="modal-erro" id="login-erro"></div>
+                <button type="submit" class="btn-entrar">ENTRAR</button>
+            </form>
+            <button class="btn-fechar-modal" onclick="fecharModalLogin()">Cancelar</button>
+        </div>
+    </div>
+
+    <script>
+        // Login Admin
+        function abrirModalLogin() {
+            document.getElementById('modal-login').classList.add('ativo');
+            document.getElementById('login-usuario').focus();
+        }
+
+        function fecharModalLogin() {
+            document.getElementById('modal-login').classList.remove('ativo');
+            document.getElementById('login-erro').textContent = '';
+            document.getElementById('login-usuario').value = '';
+            document.getElementById('login-senha').value = '';
+        }
+
+        function fazerLogin(e) {
+            e.preventDefault();
+            var usuario = document.getElementById('login-usuario').value;
+            var senha = document.getElementById('login-senha').value;
+
+            // Credenciais do admin (para projeto academico)
+            if (usuario === 'admin' && senha === 'ucl2026') {
+                sessionStorage.setItem('admin_auth', 'true');
+                window.location.href = 'admin.html';
+            } else {
+                document.getElementById('login-erro').textContent = 'Usuario ou senha incorretos';
+            }
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('modal-login').addEventListener('click', function(e) {
+            if (e.target === this) fecharModalLogin();
+        });
+
+        // Fechar modal com ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') fecharModalLogin();
+        });
+    </script>
+
+    <!-- Socket.IO Client -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
